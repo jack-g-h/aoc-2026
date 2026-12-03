@@ -6,14 +6,6 @@
   (let [lines (util/file-lines-by-day "one" input-file)]
     (mapv #(Integer/parseInt %) lines)))
 
-(defn id-counts
-  [ids]
-  (letfn [(count-id [id-counts id]
-            (if (get id-counts id)
-              (update id-counts id inc)
-              (assoc id-counts id 1)))]
-    (reduce count-id {} ids)))
-
 (defn most-n-ids
   "Sorts the provided id counts by the provided comparator, then returns
    the top n results."
@@ -26,10 +18,10 @@
 
 (defn solve-part-one
   [ids]
-  (reduce * (most-n-ids (id-counts ids)
+  (reduce * (most-n-ids (frequencies ids)
                         >= 3)))
 
 (defn solve-part-two
   [ids]
-  (reduce * (most-n-ids (id-counts ids)
+  (reduce * (most-n-ids (frequencies ids)
                         <= 3)))
