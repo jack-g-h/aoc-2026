@@ -1,5 +1,6 @@
 2026.iml
 .idea
 .cpcache
-*~
-#*#
+**/*~
+**/#*#
+**/actual_input
