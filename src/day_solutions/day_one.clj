@@ -14,15 +14,22 @@
               (assoc id-counts id 1)))]
     (reduce count-id {} ids)))
 
-(defn top-n-ids
-  [id-counts n]
+(defn most-n-ids
+  "Sorts the provided id counts by the provided comparator, then returns
+   the top n results."
+  [id-counts comp n]
   (let [by-count (into (sorted-map-by (fn [key1 key2]
-                                        (>= (get id-counts key1)
-                                            (get id-counts key2))))
+                                        (comp (get id-counts key1)
+                                              (get id-counts key2))))
                        id-counts)]
     (take n (keys by-count))))
 
 (defn solve-part-one
   [input-file]
-  (reduce * (top-n-ids (id-counts (parse-ids input-file))
-                       3)))
+  (reduce * (most-n-ids (id-counts (parse-ids input-file))
+                        >= 3)))
+
+(defn solve-part-two
+  [input-file]
+  (reduce * (most-n-ids (id-counts (parse-ids input-file))
+                        <= 3)))
