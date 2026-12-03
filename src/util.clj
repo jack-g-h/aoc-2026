@@ -32,3 +32,19 @@
       (> y-pos height) cumulative
       :else (recur (inc x-pos) y-pos
                    (process-cell cumulative [x-pos y-pos] (get-in grid [y-pos x-pos]))))))
+
+(defn repeat-application
+  "Repeatedly applies the provided function to the provided argument."
+  [fn val n]
+  (loop [count n
+         val val]
+    (if (= count 0)
+      val
+      (recur (dec count) (fn val)))))
+
+(defn cartesian-product
+  [coll1 coll2]
+  (mapcat (fn [val]
+            (map #(into [val] [%])
+                 coll2))
+          coll1))
