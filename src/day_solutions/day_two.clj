@@ -33,3 +33,21 @@
              (+ distance-traveled
                 (distance-to-color current-color (first instructions))))
       distance-traveled)))
+
+(defn reorder-instructions
+  "Reorders the given instructions so that all instructions of the same type are together,
+   with these blocks in the specified order."
+  [instructions instruction-order]
+  (let [instruction-counts (frequencies instructions)]
+    (reduce into [] (map (fn [instruction]
+                           (if (get instruction-counts instruction)
+                             (repeat (get instruction-counts instruction)
+                                     instruction)))
+                         instruction-order))))
+(def fastest-order ["r" "v" "b" "g" "y" "o"])
+
+;; Could be far faster by just taking r*6, v*5, ..., but then it's hard-coded. I did have to
+;; hard-code the reordering anyways, but the overly-general nature of this solution pleases me.
+(defn solve-part-two
+  [instructions]
+  (solve-part-one (reorder-instructions instructions fastest-order)))
