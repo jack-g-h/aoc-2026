@@ -25,11 +25,11 @@
     (take n (keys by-count))))
 
 (defn solve-part-one
-  [input-file]
-  (reduce * (most-n-ids (id-counts (parse-ids input-file))
+  [ids]
+  (reduce * (most-n-ids (id-counts ids)
                         >= 3)))
 
 (defn solve-part-two
-  [input-file]
-  (reduce * (most-n-ids (id-counts (parse-ids input-file))
+  [ids]
+  (reduce * (most-n-ids (id-counts ids)
                         <= 3)))
