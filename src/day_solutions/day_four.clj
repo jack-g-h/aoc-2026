@@ -3,52 +3,47 @@
             [clojure.string :as str]))
 
 (defn matches-instructions?
-  "Checks if the given barcode snippet matches against the printer instructions."
-  [snippet instructions]
-  (every? identity (mapv (fn [color instruction]
+  "Checks if the given barcode snippet matches against the provided proto-instruction."
+  [proto-instruction snippet]
+  (every? identity (mapv (fn [instruction color]
                            (or (= \? color)
+                               (= \? instruction)
                                (= color instruction)))
-                         snippet instructions)))
+                         proto-instruction snippet)))
 
-(defn generates-barcode?
-  "Checks that every instruction-sized section of the barcode (plus the remainder at the end)
-   matches against the printer instructions."
-  [barcode instructions]
-  (loop [remaining barcode]
-    (if (and (not-empty remaining)
-             (matches-instructions? (take (count instructions) remaining)
-                                    instructions))
-      (recur (drop (count instructions) remaining))
-      (empty? remaining))))
-
-(defn realize-first-unknown
-  "Returns a collection of all possible substitutions of the first `?` character of the provided instruction string."
-  [instruction-base]
-  (map (partial str/replace-first instruction-base "?") "roygbv"))
-
-(defn instruction-collection
-  "Takes a string of colors and `?`, returning a collection of all possible instructions filling in those `?`."
-  [instruction-base]
-  (let [unknowns (count (filterv (partial = \?) instruction-base))]
-    (loop [to-realize unknowns
-           instruction-strings (list instruction-base)]
-      (if (= to-realize 0)
-        instruction-strings
-        (recur (dec to-realize)
-               (mapcat realize-first-unknown instruction-strings))))))
+(defn substitute-instructions
+  "Takes a proto-instruction, and replaces all `?` that align with a non-`?` in the corresponding
+   barcode snippet with the latter character."
+  [proto-instruction snippet]
+  (apply str (map (fn [instruction color]
+                    (if (and (= instruction \?)
+                             (not= color \?))
+                      color
+                      instruction))
+                  proto-instruction
+                  snippet)))
 
 (defn generated-by-instruction-of-length?
-  "Brute-force tests all possible instructions of the given length."
+  "Checks if an instruction of the specified length can generate the barcode. Lazily restricts the `?` present
+   in the instruction."
   [barcode length]
   (if (>= length (count barcode))
     true
-    (let [instruction-base (apply str (take length barcode))
-          instruction-strings (instruction-collection instruction-base)]
-      (some (partial generates-barcode? barcode)
-            instruction-strings))))
+    (let [instruction-base (apply str (take length barcode))]
+      (loop [proto-instruction instruction-base
+             snippets (partition length barcode)]
+        (cond
+          (empty? snippets)
+          true
+
+          (matches-instructions? proto-instruction (first snippets))
+          (recur (substitute-instructions proto-instruction (first snippets))
+                 (rest snippets))
+
+          :else
+          nil)))))c
 
 (defn shortest-generator
-  "Brute force to find the shortest possible generator length."
   [barcode]
   (loop [instruction-length 1]
     (if (generated-by-instruction-of-length? barcode instruction-length)
@@ -58,3 +53,7 @@
 (defn solve-part-one
   [barcodes]
   (reduce + (map shortest-generator barcodes)))
+
+(defn solve-part-two
+  [split-barcode]
+  (shortest-generator (apply str split-barcode)))
