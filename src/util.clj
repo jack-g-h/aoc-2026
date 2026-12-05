@@ -1,4 +1,5 @@
-(ns util)
+(ns util
+  (:require [clojure.math :as math]))
 
 (defn file-lines-by-day
   [day input-file]
@@ -43,8 +44,15 @@
       (recur (dec count) (fn val)))))
 
 (defn cartesian-product
-  [coll1 coll2]
-  (mapcat (fn [val]
-            (map #(into [val] [%])
-                 coll2))
-          coll1))
+  ([coll1 coll2]
+   (mapcat (fn [val]
+             (map #(into [val] [%])
+                  coll2))
+           coll1))
+  ([coll1 coll2 & colls]
+   (apply (partial cartesian-product (cartesian-product coll1 coll2))
+          colls)))
+
+(defn floor-quot
+  [a b]
+  (int (math/floor (/ a b))))
