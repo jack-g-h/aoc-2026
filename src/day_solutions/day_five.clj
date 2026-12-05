@@ -1,13 +1,12 @@
 (ns day-solutions.day-five
   (:require [util]
+            [clojure.math :as math]
             [clojure.string :as string]))
 
 (defn make-digit-appender
   [digit]
   (fn [number]
-    (if (= number 0)
-      digit
-      (+ (* 10 number) digit))))
+    (+ (* 10 number) digit)))
 
 (defn make-digit-multiplier
   [digit]
@@ -19,21 +18,14 @@
   (fn [number]
     (util/floor-quot number digit)))
 
-(defn make-digit-appender
-  [digit]
-  (fn [number]
-    (if (= number 0)
-      digit
-      (+ digit (* 10 number)))))
-
 (defn integer->coll
-  "Turns an integer into a collection of it's digits."
+  "Turns an integer into a collection of its digits."
   [integer]
-  (let [remaining (util/floor-quot integer 10)]
-    (if (> remaining 0)
-      (lazy-seq (into (list (mod integer 10))
-                      (integer->coll remaining)))
-      (list integer))))
+  (let [remainder (util/floor-quot integer 10)]
+    (if (> remainder 0)
+      (conj (integer->coll remainder)
+            (mod integer 10))
+      [(mod integer 10)])))
 
 (defn coll->integer
   "Turns a collection of digits into an integer."
@@ -86,6 +78,13 @@
   (let [buttons (string/split (first button-line) #" ")]
     (map button-str->button-fn buttons)))
 
+(defn attempt-all-buttons
+  [button-functions values]
+  (mapcat (fn [value]
+            (mapv #(% value)
+                  button-functions))
+          values))
+
 (defn solve-part-one
   [button-functions]
   (loop [iterations 0
@@ -94,7 +93,24 @@
       (reduce + values)
       (recur (inc iterations)
              (into values
-                   (mapcat (fn [value]
-                             (mapv #(% value)
-                                   button-functions))
-                           (sort values)))))))
+                   (attempt-all-buttons button-functions values))))))
+
+(defn filter-by-digits
+  [max-digits values]
+  (filterv #(> (math/pow 10 max-digits) %) values))
+
+(defn solve-part-two
+  [button-functions]
+  (loop [values (set (list 0))
+         working-set (set (list 0))]
+    (let [produced-values (->> working-set
+                               (attempt-all-buttons button-functions)
+                               (filter-by-digits 4)
+                               (into (set '())))
+          known-values (into values working-set)
+          new-values (clojure.set/difference produced-values
+                                             known-values)]
+      (if (empty? new-values)
+        (reduce + values)
+        (recur (into known-values new-values)
+               new-values)))))
